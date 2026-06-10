@@ -1,0 +1,328 @@
+﻿@using Tp4_Mov_def.Models
+@using Tp4_Mov_def.Services
+@page "/productos"
+
+@inject ProductoService Servicio
+
+<PageTitle>Productos</PageTitle>
+
+<div class="container-fluid">
+
+    <div class="row mb-4">
+
+        <div class="col">
+
+            <h2 class="fw-bold">
+                Gestión de Productos
+            </h2>
+
+            <p class="text-muted">
+                Administración de productos mediante FakeStoreAPI
+            </p>
+
+        </div>
+
+    </div>
+
+    @if (!string.IsNullOrEmpty(mensajeApi))
+    {
+        <div class="alert alert-@tipoMensaje alert-dismissible fade show">
+
+            @mensajeApi
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+
+        </div>
+    }
+
+    <div class="card shadow-sm border-0 mb-4">
+
+        <div class="card-header bg-white">
+
+            <h5 class="mb-0">
+                Estado de la API
+            </h5>
+
+        </div>
+
+        <div class="card-body">
+
+            <div class="row">
+
+                <div class="col-md-4">
+
+                    <div class="card bg-success text-white">
+
+                        <div class="card-body">
+
+                            <h6>Total Productos</h6>
+
+                            <h2>
+                                @productos.Count
+                            </h2>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-md-8 text-end">
+
+                    <button class="btn btn-success mt-3"
+                            @onclick="CrearProducto">
+
+                        <i class="bi bi-plus-circle"></i>
+
+                        Nuevo Producto
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-white">
+
+            <div class="row align-items-center">
+
+                <div class="col">
+
+                    <h5 class="mb-0">
+                        Listado de Productos
+                    </h5>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-dark">
+
+                        <tr>
+
+                            <th>ID</th>
+
+                            <th>Imagen</th>
+
+                            <th>Título</th>
+
+                            <th>Precio</th>
+
+                            <th>Categoría</th>
+
+                            <th class="text-center">
+                                Acciones
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var producto in productos)
+                        {
+                            <tr>
+
+                                <td>
+                                    @producto.Id
+                                </td>
+
+                                <td>
+
+                                    <img src="@producto.Image"
+                                         width="50"
+                                         height="50"
+                                         style="object-fit:contain" />
+
+                                </td>
+
+                                <td>
+                                    @producto.Title
+                                </td>
+
+                                <td>
+                                    $ @producto.Price
+                                </td>
+
+                                <td>
+
+                                    <span class="badge bg-primary">
+                                        @producto.Category
+                                    </span>
+
+                                </td>
+
+                                <td class="text-center">
+
+                                    <button class="btn btn-warning btn-sm me-2"
+                                            @onclick="() => EditarProducto(producto.Id)">
+
+                                        <i class="bi bi-pencil-square"></i>
+
+                                    </button>
+
+                                    <button class="btn btn-danger btn-sm"
+                                            @onclick="() => EliminarProducto(producto.Id)">
+
+                                        <i class="bi bi-trash"></i>
+
+                                    </button>
+
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+@if (apiConectada)
+{
+    <div class="alert alert-success">
+        API conectada correctamente.
+        Código: @codigoHttp - @mensajeHttp
+    </div>
+}
+else
+{
+    <div class="alert alert-danger">
+        Error al conectar con la API.
+        Código: @codigoHttp - @mensajeHttp
+    </div>
+}
+<div class="card shadow-sm mb-3">
+
+    <div class="card-body">
+
+        <h5>Estado de la API</h5>
+
+        <p>
+            Endpoint:
+            https://fakestoreapi.com/products
+        </p>
+
+        <p>
+            Código HTTP:
+            @codigoHttp
+        </p>
+
+        <p>
+            Estado:
+            @mensajeHttp
+        </p>
+
+    </div>
+
+</div>
+
+@code {
+
+    private List<Tp4_Mov_def.Models.Producto> productos = new();
+
+    private string mensajeApi = "";
+
+    private string tipoMensaje = "";
+
+    private string codigoHttp = "";
+
+    private string mensajeHttp = "";
+
+    private bool apiConectada;
+
+    private string textoBusqueda = "";
+
+    private IEnumerable<Producto> ProductosFiltrados => productos.Where(p => string.IsNullOrWhiteSpace(textoBusqueda) || p.Title.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        var respuesta = await Servicio.ObtenerProductos();
+
+        codigoHttp = ((int)respuesta.StatusCode).ToString();
+
+        mensajeHttp = respuesta.ReasonPhrase;
+        apiConectada = respuesta.IsSuccessStatusCode;
+
+        if (apiConectada)
+        {
+            productos = await respuesta.Content.ReadFromJsonAsync<List<Producto>>();
+        }
+    }
+    private void MostrarResultado(HttpResponseMessage respuesta,string metodo)
+    {
+        tipoMensaje =respuesta.IsSuccessStatusCode
+            ? "success"
+            : "danger";
+
+        mensajeApi = $"{metodo} - {(int)respuesta.StatusCode} {respuesta.ReasonPhrase}";
+    }
+    private async Task CargarProductos()
+    {
+        var respuesta = await Servicio.ObtenerProductos();
+
+        if (respuesta.IsSuccessStatusCode)
+        {
+            productos = await respuesta.Content.ReadFromJsonAsync<List<Producto>>();
+        }
+    }
+    private async Task CrearProducto()
+    {
+        var producto = new Tp4_Mov_def.Models.Producto
+        {
+            Title = "Producto de prueba",
+            Price = 100
+        };
+
+        var respuesta =await Servicio.CrearProducto(producto);
+
+        MostrarResultado(respuesta,"POST");
+
+        await CargarProductos();
+    }
+    private async Task EditarProducto(int id)
+    {
+        var producto = productos.First(x => x.Id == id);
+
+        producto.Title += " (Editado)";
+
+        var respuesta =await Servicio.EditarProducto(id,producto);
+
+        MostrarResultado(respuesta,"PUT");
+
+        await CargarProductos();
+    }
+    private async Task EliminarProducto(int id)
+    {
+        var respuesta =await Servicio.EliminarProducto(id);
+
+        MostrarResultado(respuesta,"DELETE");
+
+        await CargarProductos();
+    }
+
+}
