@@ -11,7 +11,6 @@ La aplicación permite visualizar productos obtenidos desde FakeStoreAPI y reali
 * .NET MAUI
 * Blazor Hybrid
 * C#
-* Bootstrap 5
 * HttpClient
 * FakeStoreAPI
 
@@ -85,7 +84,3 @@ Además, la aplicación informa el resultado de cada operación realizada mostra
 2. Abrir la solución en Visual Studio 2026.
 3. Restaurar los paquetes NuGet si fuera necesario.
 4. Ejecutar el proyecto utilizando Windows Machine.
-
-## Repositorio
-
-El proyecto incluye archivo .gitignore configurado para proyectos .NET y la documentación necesaria para su correcta ejecución.
